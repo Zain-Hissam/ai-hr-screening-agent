@@ -59,9 +59,12 @@ export default function CandidatePortalPage() {
         body: formData,
       });
 
-      const data = await response.json();
+      const raw = await response.text();
+      const data = raw ? JSON.parse(raw) : {};
       if (!response.ok) {
-        throw new Error(data.error || "Failed to submit application.");
+        throw new Error(
+          data.error || `Server error (${response.status}). Please try again.`,
+        );
       }
 
       setResult(data.candidate);

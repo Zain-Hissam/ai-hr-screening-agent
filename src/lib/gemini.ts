@@ -38,12 +38,23 @@ ${cvText.slice(0, 12000)}
   const response = await ai.models.generateContent({
     model: "gemini-3.5-flash-lite",
     contents: prompt,
+    config: {
+      responseMimeType: "application/json",
+    },
   });
 
   const rawText = (response.text ?? "").trim();
-  const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  if (!rawText) {
+    throw new Error("Gemini AI returned an empty response. Please try again.");
+  }
 
-  const parsed = JSON.parse(cleaned) as Partial<ScreeningResult>;
+  const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+  let parsed: Partial<ScreeningResult>;
+  try {
+    parsed = JSON.parse(cleaned) as Partial<ScreeningResult>;
+  } catch {
+    throw new Error("Gemini AI returned an invalid JSON response. Please try again.");
+  }
   const score = Math.max(0, Math.min(100, Math.round(Number(parsed.match_score) || 0)));
   const skills = Array.isArray(parsed.skills)
     ? parsed.skills.filter((s): s is string => typeof s === "string").slice(0, 10)
