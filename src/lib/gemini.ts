@@ -8,7 +8,7 @@ export interface ScreeningResult {
 }
 
 export async function screenCandidateWithGemini(
-  cvText: string,
+  pdfBase64: string,
   job: JobVacancy,
 ): Promise<ScreeningResult> {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -19,7 +19,7 @@ export async function screenCandidateWithGemini(
   const ai = new GoogleGenAI({ apiKey });
 
   const prompt = `You are an expert HR technical recruiter.
-Compare the following candidate CV text against the job description and return ONLY valid JSON (no markdown fences) with this exact structure:
+Read the attached candidate CV PDF, compare the candidate's skills and experience against the job description, and return ONLY valid JSON with this exact structure:
 {
   "match_score": <integer from 0 to 100>,
   "skills": [<up to 10 relevant skills extracted from the CV as strings>],
@@ -30,14 +30,24 @@ Job Title: ${job.title}
 Department: ${job.department}
 Job Description: ${job.description}
 Required Skills: ${job.requiredSkills.join(", ")}
-
-Candidate CV Text:
-${cvText.slice(0, 12000)}
 `;
 
   const response = await ai.models.generateContent({
     model: "gemini-3.5-flash-lite",
-    contents: prompt,
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            inlineData: {
+              mimeType: "application/pdf",
+              data: pdfBase64,
+            },
+          },
+          { text: prompt },
+        ],
+      },
+    ],
     config: {
       responseMimeType: "application/json",
     },

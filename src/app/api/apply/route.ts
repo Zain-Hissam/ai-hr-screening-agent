@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { PDFParse } from "pdf-parse";
 
 import { screenCandidateWithGemini } from "@/lib/gemini";
 import { uploadPdfToGoogleDrive } from "@/lib/google-drive";
@@ -51,23 +50,12 @@ export async function POST(request: Request) {
     const arrayBuffer = await cvFile.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    // 1. Extract text from PDF
-    const parser = new PDFParse({ data: buffer });
-    const parsedPdf = await parser.getText();
-    const cvText = parsedPdf.text?.trim() ?? "";
-    if (!cvText) {
-      return NextResponse.json(
-        { error: "Could not extract readable text from the uploaded PDF." },
-        { status: 400 },
-      );
-    }
-
-    // 2. Upload PDF to Google Drive
+    // 1. Upload PDF to Google Drive
     const safeFileName = `${Date.now()}_${name.replace(/[^a-zA-Z0-9_-]/g, "_")}.pdf`;
     const { webViewLink } = await uploadPdfToGoogleDrive(buffer, safeFileName);
 
-    // 3. Screen candidate with Gemini AI
-    const screening = await screenCandidateWithGemini(cvText, job);
+    // 2. Screen candidate PDF directly with Gemini AI (serverless-safe)
+    const screening = await screenCandidateWithGemini(buffer.toString("base64"), job);
 
     // 4. Save to Supabase
     const supabase = getSupabaseAdmin();
