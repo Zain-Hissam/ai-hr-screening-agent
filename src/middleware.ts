@@ -5,20 +5,10 @@ export function middleware(request: NextRequest) {
   const authToken = request.cookies.get("auth_token")?.value;
   const { pathname } = request.nextUrl;
 
-  // Protect /dashboard routes
-  if (pathname.startsWith("/dashboard")) {
-    if (!authToken) {
-      const loginUrl = new URL("/login", request.url);
-      return NextResponse.redirect(loginUrl);
-    }
-  }
-
-  // Redirect authenticated user away from /login to dashboard
+  // Redirect /login directly to dashboard while auth is disabled
   if (pathname === "/login") {
-    if (authToken) {
-      const dashboardUrl = new URL("/dashboard/ecommerce", request.url);
-      return NextResponse.redirect(dashboardUrl);
-    }
+    const dashboardUrl = new URL("/dashboard/ecommerce", request.url);
+    return NextResponse.redirect(dashboardUrl);
   }
 
   return NextResponse.next();
